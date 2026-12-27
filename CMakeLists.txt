@@ -15,7 +15,28 @@ find_package(Boost 1.70 REQUIRED COMPONENTS system json)
 set(Boost_USE_STATIC_LIBS OFF)
 set(Boost_USE_MULTITHREADED ON)
 find_package(ALSA REQUIRED)
-find_package(OpenSSL REQUIRED)
+
+# OpenSSL: find via CMake with multiarch hints for cross-compilation
+# For Debian multiarch, libraries are in /usr/lib/aarch64-linux-gnu
+find_path(OPENSSL_INCLUDE_DIR NAMES openssl/ssl.h PATHS /usr/include)
+find_library(OPENSSL_SSL_LIB NAMES ssl PATHS /usr/lib/aarch64-linux-gnu /usr/lib)
+find_library(OPENSSL_CRYPTO_LIB NAMES crypto PATHS /usr/lib/aarch64-linux-gnu /usr/lib)
+
+if(NOT OPENSSL_INCLUDE_DIR OR NOT OPENSSL_SSL_LIB OR NOT OPENSSL_CRYPTO_LIB)
+  message(FATAL_ERROR "OpenSSL not found - check install and multiarch paths")
+endif()
+
+add_library(OpenSSL::SSL SHARED IMPORTED GLOBAL)
+set_target_properties(OpenSSL::SSL PROPERTIES
+    IMPORTED_LOCATION "${OPENSSL_SSL_LIB}"
+    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}/.."
+)
+
+add_library(OpenSSL::Crypto SHARED IMPORTED GLOBAL)
+set_target_properties(OpenSSL::Crypto PROPERTIES
+    IMPORTED_LOCATION "${OPENSSL_CRYPTO_LIB}"
+    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}/.."
+)
 
 # Vosk - official prebuilt aarch64 library (max GLIBC_2.17, fits webOS TVs)
 set(VOSK_VERSION "0.3.45")

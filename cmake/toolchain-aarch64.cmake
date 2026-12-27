@@ -13,8 +13,8 @@ set(CMAKE_C_COMPILER ${AARCH64_GCC})
 set(CMAKE_CXX_COMPILER ${AARCH64_CXX})
 set(CMAKE_OBJCOPY ${AARCH64_OBJCOPY})
 
-# Sysroot for host build (headers/libs in build environment)
-set(CMAKE_SYSROOT "/usr/aarch64-linux-gnu")
+# No CMAKE_SYSROOT: Debian's cross-gcc already knows its multiarch paths
+# (/usr/aarch64-linux-gnu/lib/aarch64-linux-gnu); forcing a sysroot hides them.
 
 # Multiarch layout: arm64 dev packages land in /usr/lib/aarch64-linux-gnu
 # and /usr/include. Setting the library architecture makes find_library and

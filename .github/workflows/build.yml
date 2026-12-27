@@ -48,6 +48,7 @@ jobs:
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-aarch64.cmake \
             -DVOSK_MODEL_DIR=${{ github.workspace }}/models/vosk \
+            -DCMAKE_BUILD_TYPE=Release \
             ..
 
       - name: Build
@@ -72,15 +73,27 @@ jobs:
           # Copy appinfo
           cp appinfo.json ipkg-root/
 
-          # Create IPK package
-          if command -v ares-package &> /dev/null; then
-            ares-package ipkg-root -o output/vosk.ipk
-          else
-            # Create a proper IPK archive manually (ipk format = tar + gzip)
-            cd ipkg-root
-            tar -czvf ../output/vosk.ipk .
-            cd ..
+          # Copy Vosk shared libraries (if any) to lib directory
+          if ls build/*.so 1> /dev/null 2>&1; then
+            cp build/*.so ipkg-root/usr/bin/ 2>/dev/null || true
           fi
+
+          # Create IPK package (ipk format = tar + gzip with control file)
+          # Create control file for IPK metadata
+          mkdir -p ipkg-root/CONTROL
+          cat > ipkg-root/CONTROL/control << 'CONTROL_EOF'
+Package: com.vince.vosk
+Version: 1.0.0
+Architecture: aarch64
+Maintainer: VinceDQ <vincebagalangit@gmail.com>
+Section: apps
+Priority: optional
+Depends:
+Description: Offline voice assistant for LG webOS TV
+CONTROL_EOF
+
+          # Create a proper IPK archive (tar + gzip)
+          tar -czvf output/vosk.ipk -C ipkg-root .
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

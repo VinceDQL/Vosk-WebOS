@@ -3,6 +3,7 @@
 // builds on any host and still calls the real service on device.
 #include "luna_bus.hpp"
 #include <dlfcn.h>
+#include <unistd.h>
 #include <cstring>
 #include <cstdio>
 
@@ -141,7 +142,7 @@ bool LunaBus::subscribe(const Message& msg, std::function<void(const std::string
     LsApi::LSMessageTokenT token = 0;
     void* err = api().make_error();
 
-    auto wrapper = [](LsApi::LSHandleT*, LsApi::LSMessageT* msg, void* cb_ptr) -> int {
+    auto wrapper = [](void*, LsApi::LSMessageT* msg, void* cb_ptr) -> int {
         if (msg && cb_ptr) {
             const char* j = api().LSMessageGetPayload(msg);
             auto* func = static_cast<std::function<void(const std::string&)>*>(cb_ptr);
@@ -153,7 +154,7 @@ bool LunaBus::subscribe(const Message& msg, std::function<void(const std::string
 
     auto* cb_ptr = new std::function<void(const std::string&)>(std::move(cb));
     bool ok = api().LSCall((LsApi::LSHandleT*)m_handle, uri.c_str(), msg.payload.c_str(),
-                           (void*)wrapper, cb_ptr, &token, err) != 0;
+                           (void*)+wrapper, cb_ptr, &token, err) != 0;
     if (!ok) {
         fprintf(stderr, "Luna subscribe failed: %s\n", LsApi::error_message(err));
         api().LSErrorFree(err);

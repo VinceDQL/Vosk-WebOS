@@ -13,6 +13,10 @@ void UiOsc::init(SDL_Renderer* ren, const Config& cfg) {
     }
 }
 
+void UiOsc::init(SDL_Renderer* ren) {
+    init(ren, Config{});
+}
+
 void UiOsc::render() {
     if (!m_visible || !m_renderer) return;
 

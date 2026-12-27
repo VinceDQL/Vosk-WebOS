@@ -5,8 +5,6 @@
 #include <functional>
 #include <string>
 
-struct LSHandle;
-
 class LunaBus {
 public:
     LunaBus();
@@ -33,7 +31,7 @@ public:
     };
 
 private:
-    LSHandle* m_handle{nullptr};
+    void* m_handle{nullptr};
     int m_subscribe_token{-1};
 };
 

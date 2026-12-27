@@ -43,7 +43,8 @@ ExternalProject_Add(openblas_external
     PREFIX ${OPENBLAS_BUILD_DIR}
     CONFIGURE_COMMAND ""
     BUILD_COMMAND make -j${CMAKE_BUILD_PARALLEL_LEVEL} NO_SHARED=1 TARGET=ARMV8 NO_AFFINITY=1
-    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/lib <INSTALL_DIR>/include
+    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/lib
+    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/include
     COMMAND ${CMAKE_COMMAND} -E copy <SOURCE_DIR>/libopenblas.a <INSTALL_DIR>/lib/
     COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/cblas.h <INSTALL_DIR>/include/
     COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/openblas_config.h <INSTALL_DIR>/include/

@@ -36,7 +36,7 @@ private:
     bool fallback_voiceinput_stream();
     bool fallback_alsa_direct();
     bool open_device(const std::string& dev);   // open+configure one ALSA device
-    static std::vector<std::string> enumerate_candidates();
+    std::vector<std::string> enumerate_candidates();
 };
 
 #endif

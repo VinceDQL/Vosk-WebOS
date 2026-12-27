@@ -11,8 +11,11 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 
-find_package(Boost REQUIRED)
+find_package(Boost 1.70 REQUIRED COMPONENTS system)
+set(Boost_USE_STATIC_LIBS OFF)
+set(Boost_USE_MULTITHREADED ON)
 find_package(ALSA REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 # Vosk - official prebuilt aarch64 library (max GLIBC_2.17, fits webOS TVs)
 set(VOSK_VERSION "0.3.45")
@@ -57,10 +60,12 @@ target_include_directories(vosk_app PRIVATE
 
 target_link_libraries(vosk_app PRIVATE
     vosk_interface
-    Boost::headers
+    Boost::system
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
-    ${ALSA_LIBRARY}
+    ALSA::ALSA
+    OpenSSL::SSL
+    OpenSSL::Crypto
     pthread
     dl
     m

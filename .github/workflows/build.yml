@@ -48,10 +48,18 @@ jobs:
             libboost-beast-dev \
             libboost-json-dev
           # noble (24.04) renamed libasound2-dev to libasound2t64-dev
-          sudo apt-get install -y --allow-downgrades libasound2-dev:arm64 || \
+          sudo apt-get install -y --allow-downgrades libasound2-dev:arm64 2>/dev/null || \
             sudo apt-get install -y --allow-downgrades libasound2t64-dev:arm64
-          # OpenSSL for Boost.Asio SSL (may fail if not available for cross-arch)
-          sudo apt-get install -y --allow-downgrades libssl-dev:arm64 || true
+
+          # OpenSSL for Boost.Asio SSL (arm64 for cross-compilation)
+          sudo apt-get install -y --allow-downgrades libssl-dev:arm64 2>/dev/null || \
+            sudo apt-get install -y --allow-downgrades libssl-dev
+
+          # Boost arm64 libraries for cross-compilation
+          sudo apt-get install -y --allow-downgrades libboost-system-dev:arm64 2>/dev/null || \
+            sudo apt-get install -y --allow-downgrades libboost-system-dev
+          sudo apt-get install -y --allow-downgrades libboost-json-dev:arm64 2>/dev/null || \
+            sudo apt-get install -y --allow-downgrades libboost-json-dev
 
       - name: Cross-build SDL2 from source
         run: |
@@ -98,6 +106,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/cmake/toolchain-aarch64.cmake \
             -DCMAKE_INSTALL_PREFIX=$HOME/sdl2-arm64 \
             -DCMAKE_PREFIX_PATH=$HOME/sdl2-arm64 \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.20 \
             -DSDL2TTF_VENDORED=OFF \
             -DSDL2TTF_SAMPLES=OFF \
             -DSDL2TTF_FREETYPE=OFF \
@@ -123,6 +132,7 @@ jobs:
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-aarch64.cmake \
             -DCMAKE_PREFIX_PATH=$HOME/sdl2-arm64 \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.20 \
             -DVOSK_MODEL_DIR=${{ github.workspace }}/models/vosk \
             -DCMAKE_BUILD_TYPE=Release \
             ..

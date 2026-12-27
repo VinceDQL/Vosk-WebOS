@@ -146,7 +146,8 @@ int main(int argc, char* argv[]) {
 
         // Render orbit overlay
         SDL_SetRenderDrawColor(ren, 0, 0, 0, 200);
-        SDL_RenderFillRect(ren, &(SDL_Rect){20, 20, 400, 120});
+        SDL_Rect overlay_rect{20, 20, 400, 120};
+        SDL_RenderFillRect(ren, &overlay_rect);
         SDL_SetRenderDrawColor(ren, 255, 255, 255, 255);
         ui.render();
 

@@ -17,7 +17,7 @@ public:
         int fontSize = 14;
     };
 
-    void init(SDL_Renderer* ren, const Config& cfg = {});
+    void init(SDL_Renderer* ren, const Config& cfg = Config{});
     void render();
     void setVisible(bool v) { m_visible = v; }
     bool isVisible() const { return m_visible; }

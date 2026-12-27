@@ -95,6 +95,7 @@ jobs:
             -DSDL2TTF_VENDORED=OFF \
             -DSDL2TTF_SAMPLES=OFF \
             -DSDL2TTF_FREETYPE=OFF \
+            -DFT_DISABLE_ALL=TRUE \
             -DFT_DISABLE_ZLIB=TRUE \
             -DFT_DISABLE_BZIP2=TRUE \
             -DFT_DISABLE_PNG=TRUE \

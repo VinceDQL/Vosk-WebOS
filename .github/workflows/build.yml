@@ -44,14 +44,14 @@ jobs:
             pkg-config \
             libboost-dev:arm64 \
             libboost-system-dev:arm64 \
-            libboost-async-dev:arm64 \
             libboost-beast-dev:arm64 \
             libboost-json-dev:arm64
           # noble (24.04) renamed libasound2-dev to libasound2t64-dev
           sudo apt-get install -y --allow-downgrades libasound2t64-dev:arm64
 
           # OpenSSL for Boost.Asio SSL (arm64 for cross-compilation)
-          sudo apt-get install -y --allow-downgrades libssl-dev:arm64
+          sudo apt-get install -y --allow-downgrades libssl-dev:arm64 2>/dev/null || \
+            sudo apt-get install -y --allow-downgrades libssl-dev
 
       - name: Cross-build SDL2 from source
         run: |

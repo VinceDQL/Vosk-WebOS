@@ -50,8 +50,9 @@ jobs:
           sudo apt-get install -y --allow-downgrades libasound2t64-dev:arm64
 
           # OpenSSL for Boost.Asio SSL (arm64 for cross-compilation)
-          sudo apt-get install -y --allow-downgrades libssl-dev:arm64 2>/dev/null || \
-            sudo apt-get install -y --allow-downgrades libssl-dev
+          # noble (24.04) renamed libssl-dev to libssl3t64-dev
+          sudo apt-get install -y --allow-downgrades libssl3t64-dev:arm64 2>/dev/null || \
+            sudo apt-get install -y --allow-downgrades libssl3t64-dev
 
       - name: Cross-build SDL2 from source
         run: |

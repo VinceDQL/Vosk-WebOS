@@ -29,13 +29,13 @@ endif()
 add_library(OpenSSL::SSL SHARED IMPORTED GLOBAL)
 set_target_properties(OpenSSL::SSL PROPERTIES
     IMPORTED_LOCATION "${OPENSSL_SSL_LIB}"
-    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}/.."
+    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}"
 )
 
 add_library(OpenSSL::Crypto SHARED IMPORTED GLOBAL)
 set_target_properties(OpenSSL::Crypto PROPERTIES
     IMPORTED_LOCATION "${OPENSSL_CRYPTO_LIB}"
-    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}/.."
+    INTERFACE_INCLUDE_DIRECTORIES "${OPENSSL_INCLUDE_DIR}"
 )
 
 # Vosk - official prebuilt aarch64 library (max GLIBC_2.17, fits webOS TVs)
@@ -43,17 +43,15 @@ set(VOSK_VERSION "0.3.45")
 set(VOSK_PREBUILT_URL "https://github.com/alphacep/vosk-api/releases/download/v${VOSK_VERSION}/vosk-linux-aarch64-${VOSK_VERSION}.zip")
 
 set(DEPS_PREFIX "${CMAKE_BINARY_DIR}/deps")
+set(VOSK_LIBRARY "${DEPS_PREFIX}/vosk-prebuilt/libvosk.so")
+set(VOSK_INCLUDE_DIR "${DEPS_PREFIX}/vosk-prebuilt")
 set(VOSK_INSTALL_DIR "${DEPS_PREFIX}/vosk-prebuilt")
 
-find_program(UNZIP_EXE unzip REQUIRED)
 if(NOT EXISTS ${VOSK_LIBRARY})
   file(DOWNLOAD ${VOSK_PREBUILT_URL} ${DEPS_PREFIX}/vosk-prebuilt.zip SHOW_PROGRESS)
   file(ARCHIVE_EXTRACT INPUT ${DEPS_PREFIX}/vosk-prebuilt.zip DESTINATION ${DEPS_PREFIX})
   file(RENAME ${DEPS_PREFIX}/vosk-linux-aarch64-${VOSK_VERSION} ${VOSK_INSTALL_DIR})
 endif()
-
-set(VOSK_LIBRARY "${VOSK_INSTALL_DIR}/libvosk.so")
-set(VOSK_INCLUDE_DIR "${VOSK_INSTALL_DIR}")
 
 # Set output directories for IPK packaging
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ipkg-root/usr/lib)

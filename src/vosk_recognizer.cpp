@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include <algorithm>
+#include <cmath>
 
 VoskRecognizer::VoskRecognizer() = default;
 VoskRecognizer::~VoskRecognizer() { shutdown(); }

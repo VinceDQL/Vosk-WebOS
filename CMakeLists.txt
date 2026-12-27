@@ -6,8 +6,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
 
 # Find system dependencies
+# SDL2 and SDL2_ttf are cross-built from source in CI (see build.yml) and
+# located via CMAKE_PREFIX_PATH; webOS provides SDL2 at runtime on the TV.
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
+
 find_package(Boost REQUIRED)
 find_package(ALSA REQUIRED)
 

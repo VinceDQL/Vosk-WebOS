@@ -6,7 +6,7 @@
     "title": "Vosk",
     "main": "Vosk",
     "iconColor": "#ffffff",
-    "noAppClose": true,
+    "launch-on-boot": true,
     "uiVersion": 1,
     "appDescription": "Offline speech recognition with Vosk",
     "subscribed": true,

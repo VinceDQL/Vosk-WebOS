@@ -41,13 +41,66 @@ jobs:
             cmake \
             wget \
             unzip \
-            libsdl2-dev:arm64 \
-            libsdl2-ttf-dev:arm64 \
-            libssl-dev:arm64 \
+            pkg-config \
             libboost-dev
           # noble (24.04) renamed libasound2-dev to libasound2t64-dev
           sudo apt-get install -y --allow-downgrades libasound2-dev:arm64 || \
             sudo apt-get install -y --allow-downgrades libasound2t64-dev:arm64
+
+      - name: Cross-build SDL2 from source
+        run: |
+          # webOS TVs ship SDL2 at runtime; we cross-compile SDL2 from source
+          # for the target arch so the linker can resolve symbols. Headers +
+          # arm64 .so are all we need — webOS's SDL2 satisfies it at runtime.
+          cd $HOME
+          wget -q https://github.com/libsdl-org/SDL/releases/download/release-2.30.6/SDL2-2.30.6.tar.gz
+          tar xzf SDL2-2.30.6.tar.gz
+          cd SDL2-2.30.6
+          mkdir build && cd build
+          cmake .. \
+            -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/cmake/toolchain-aarch64.cmake \
+            -DCMAKE_INSTALL_PREFIX=$HOME/sdl2-arm64 \
+            -DSDL_SHARED=ON \
+            -DSDL_STATIC=OFF \
+            -DSDL_TEST_LIBRARY=OFF \
+            -DSDL_TESTS=OFF \
+            -DSDL_AUDIO=OFF \
+            -DSDL_VIDEO=ON \
+            -DSDL_RENDER=ON \
+            -DSDL_JOYSTICK=OFF \
+            -DSDL_HAPTIC=OFF \
+            -DSDL_POWER=OFF \
+            -DSDL_FILESYSTEM=OFF \
+            -DSDL_DLOPEN=ON \
+            -DSDL_X11=OFF \
+            -DSDL_WAYLAND=OFF \
+            -DSDL_KMSDRM=OFF \
+            -DSDL_VULKAN=OFF \
+            -DSDL_OPENGLES=ON \
+            -DSDL_OPENGL=OFF
+          make -j$(nproc)
+          make install
+
+      - name: Cross-build SDL2_ttf from source
+        run: |
+          cd $HOME
+          wget -q https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz
+          tar xzf SDL2_ttf-2.24.0.tar.gz
+          cd SDL2_ttf-2.24.0
+          mkdir build && cd build
+          cmake .. \
+            -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/cmake/toolchain-aarch64.cmake \
+            -DCMAKE_INSTALL_PREFIX=$HOME/sdl2-arm64 \
+            -DCMAKE_PREFIX_PATH=$HOME/sdl2-arm64 \
+            -DSDL2TTF_VENDORED=ON \
+            -DSDL2TTF_SAMPLES=OFF \
+            -DFT_DISABLE_ZLIB=TRUE \
+            -DFT_DISABLE_BZIP2=TRUE \
+            -DFT_DISABLE_PNG=TRUE \
+            -DFT_DISABLE_HARFBUZZ=TRUE \
+            -DFT_DISABLE_BROTLI=TRUE
+          make -j$(nproc)
+          make install
 
       - name: Download Vosk model
         run: |
@@ -61,6 +114,7 @@ jobs:
           cd build
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-aarch64.cmake \
+            -DCMAKE_PREFIX_PATH=$HOME/sdl2-arm64 \
             -DVOSK_MODEL_DIR=${{ github.workspace }}/models/vosk \
             -DCMAKE_BUILD_TYPE=Release \
             ..
@@ -89,16 +143,16 @@ jobs:
           # Create IPK package (ipk format = tar + gzip with control file)
           # Create control file for IPK metadata
           mkdir -p ipkg-root/CONTROL
-          cat > ipkg-root/CONTROL/control << 'CONTROL_EOF'
-          Package: com.vince.vosk
-          Version: 1.0.0
-          Architecture: aarch64
-          Maintainer: VinceDQ <vincebagalangit@gmail.com>
-          Section: apps
-          Priority: optional
-          Depends:
-          Description: Offline voice assistant for LG webOS TV
-          CONTROL_EOF
+          {
+            printf '%s\n' 'Package: com.vince.vosk'
+            printf '%s\n' 'Version: 1.0.0'
+            printf '%s\n' 'Architecture: aarch64'
+            printf '%s\n' 'Maintainer: VinceDQ <vincebagalangit@gmail.com>'
+            printf '%s\n' 'Section: apps'
+            printf '%s\n' 'Priority: optional'
+            printf '%s\n' 'Depends:'
+            printf '%s\n' 'Description: Offline voice assistant for LG webOS TV'
+          } > ipkg-root/CONTROL/control
 
           # Create a proper IPK archive (tar + gzip)
           tar -czvf output/vosk.ipk -C ipkg-root .

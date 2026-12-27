@@ -43,10 +43,10 @@ ExternalProject_Add(openblas_external
     PREFIX ${OPENBLAS_BUILD_DIR}
     CONFIGURE_COMMAND ""
     BUILD_COMMAND make -j${CMAKE_BUILD_PARALLEL_LEVEL} NO_SHARED=1 TARGET=ARMV8 NO_AFFINITY=1
-    INSTALL_COMMAND
-        ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/lib <INSTALL_DIR>/include
+    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/lib <INSTALL_DIR>/include
     COMMAND ${CMAKE_COMMAND} -E copy <SOURCE_DIR>/libopenblas.a <INSTALL_DIR>/lib/
-    COMMAND /bin/sh -c "cp <SOURCE_DIR>/cblas.h <SOURCE_DIR>/openblas_config.h <INSTALL_DIR>/include/ 2>/dev/null || true"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/cblas.h <INSTALL_DIR>/include/
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/openblas_config.h <INSTALL_DIR>/include/
     INSTALL_BYPRODUCTS <INSTALL_DIR>/lib/libopenblas.a
     BUILD_IN_SOURCE 1
 )
@@ -56,17 +56,7 @@ ExternalProject_Add(openfst_external
     URL ${OPENFST_URL}
     PREFIX ${OPENFST_BUILD_DIR}
     DEPENDS openblas_external
-    CONFIGURE_COMMAND
-        <SOURCE_DIR>/configure \
-            --host=aarch64-linux-gnu \
-            --prefix=<INSTALL_DIR> \
-            --enable-static \
-            --disable-shared \
-            --enable-far \
-            --enable-ngram \
-            --disable-fst-iothreap \
-            --disable-fst-lock \
-            --with-pic
+    CONFIGURE_COMMAND <SOURCE_DIR>/configure --host=aarch64-linux-gnu --prefix=<INSTALL_DIR> --enable-static --disable-shared --enable-far --enable-ngram --disable-fst-iothreap --disable-fst-lock --with-pic
     BUILD_COMMAND make -j${CMAKE_BUILD_PARALLEL_LEVEL}
     INSTALL_COMMAND make install
     INSTALL_BYPRODUCTS <INSTALL_DIR>/lib/libfst.a

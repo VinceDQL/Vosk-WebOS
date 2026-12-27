@@ -15,12 +15,18 @@ set(CMAKE_OBJCOPY ${AARCH64_OBJCOPY})
 
 # Sysroot for host build (headers/libs in build environment)
 set(CMAKE_SYSROOT "/usr/aarch64-linux-gnu")
-set(CMAKE_FIND_ROOT_PATH "${CMAKE_SYSROOT}")
 
-# Search for programs in build host, libraries in target
+# Multiarch layout: arm64 dev packages land in /usr/lib/aarch64-linux-gnu
+# and /usr/include. Setting the library architecture makes find_library and
+# find_package target the arm64 triplet and skip host x86_64 packages.
+set(CMAKE_LIBRARY_ARCHITECTURE aarch64-linux-gnu)
+set(CMAKE_FIND_ROOT_PATH "/")
+
+# Search for programs in build host, libraries/packages in target
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
 # Static linking preferred for SDL2 dependencies
 set(BUILD_SHARED_LIBS OFF)

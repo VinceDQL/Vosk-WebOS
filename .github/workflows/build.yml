@@ -16,11 +16,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v2
-
       - name: Install build dependencies
         run: |
+          # Enable arm64 multiarch so we can install aarch64 dev libraries
+          sudo dpkg --add-architecture arm64
+          # Restrict archive.ubuntu.com sources to the host arch (both classic
+          # and deb822 formats) so apt doesn't try arm64 from archive.ubuntu.com
+          if [ -f /etc/apt/sources.list ]; then
+            sudo sed -i 's/^deb /deb [arch=amd64,i386] /' /etc/apt/sources.list
+          fi
+          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+            sudo sed -i 's/^Types: deb$/Types: deb\nArchitectures: amd64/' /etc/apt/sources.list.d/ubuntu.sources
+          fi
+          # arm64 packages come from the ports archive
+          codename=$(lsb_release -sc)
+          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports $codename main universe" | sudo tee /etc/apt/sources.list.d/arm64-ports.list
+          echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports $codename-updates main universe" | sudo tee -a /etc/apt/sources.list.d/arm64-ports.list
           sudo apt-get update
           sudo apt-get install -y \
             gcc-aarch64-linux-gnu \
@@ -28,12 +39,13 @@ jobs:
             cmake \
             wget \
             unzip \
-            libboost-all-dev \
-            libsdl2-dev \
-            libsdl2-ttf-dev \
-            libasound2-dev \
-            libpulse-dev \
-            libssl-dev
+            libsdl2-dev:arm64 \
+            libsdl2-ttf-dev:arm64 \
+            libssl-dev:arm64 \
+            libboost-dev
+          # noble (24.04) renamed libasound2-dev to libasound2t64-dev
+          sudo apt-get install -y libasound2-dev:arm64 || \
+            sudo apt-get install -y libasound2t64-dev:arm64
 
       - name: Download Vosk model
         run: |
@@ -60,23 +72,17 @@ jobs:
         run: |
           mkdir -p output
 
-          # Create IPK structure (appinfo.json must be at root)
-          mkdir -p ipkg-root/usr/bin
-          mkdir -p ipkg-root/media/internal/.voxa
-
-          # Copy binary
-          cp build/Vosk ipkg-root/usr/bin/Vosk
+          # CMake already populates build/ipkg-root (usr/bin/Vosk + libvosk.so
+          # via POST_BUILD, matching $ORIGIN/lib RPATH is usr/lib)
+          mkdir -p ipkg-root/usr/bin/lib
+          cp build/ipkg-root/usr/bin/Vosk ipkg-root/usr/bin/Vosk
+          cp build/ipkg-root/usr/bin/libvosk.so ipkg-root/usr/bin/lib/libvosk.so
 
           # Install Vosk model to writable location
           cp -r models/vosk ipkg-root/media/internal/.voxa/
 
           # Copy appinfo
           cp appinfo.json ipkg-root/
-
-          # Copy Vosk shared libraries (if any) to lib directory
-          if ls build/*.so 1> /dev/null 2>&1; then
-            cp build/*.so ipkg-root/usr/bin/ 2>/dev/null || true
-          fi
 
           # Create IPK package (ipk format = tar + gzip with control file)
           # Create control file for IPK metadata

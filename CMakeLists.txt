@@ -8,102 +8,35 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
 # Find system dependencies
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
-find_package(Boost REQUIRED COMPONENTS system json)
+find_package(Boost REQUIRED)
 find_package(ALSA REQUIRED)
 
-# Cross-compile toolchain settings
-set(CMAKE_C_COMPILER_TARGET aarch64-linux-gnu)
-set(CMAKE_CXX_COMPILER_TARGET aarch64-linux-gnu)
-
-# Vosk library - built from source via ExternalProject
-include(ExternalProject)
-
-set(VOSK_VERSION "5.3.2")
-set(VOSK_URL "https://github.com/alphacep/vosk-api/archive/refs/tags/v${VOSK_VERSION}.tar.gz")
-set(OPENBLAS_VERSION "0.3.28")
-set(OPENBLAS_URL "https://github.com/OpenMathLib/OpenBLAS/releases/download/v${OPENBLAS_VERSION}/OpenBLAS-${OPENBLAS_VERSION}.tar.gz")
-set(OPENFST_VERSION "1.1.0")
-set(OPENFST_URL "https://github.com/OpenFST/openfst/archive/refs/tags/${OPENFST_VERSION}.tar.gz")
+# Vosk - official prebuilt aarch64 library (max GLIBC_2.17, fits webOS TVs)
+set(VOSK_VERSION "0.3.45")
+set(VOSK_PREBUILT_URL "https://github.com/alphacep/vosk-api/releases/download/v${VOSK_VERSION}/vosk-linux-aarch64-${VOSK_VERSION}.zip")
 
 set(DEPS_PREFIX "${CMAKE_BINARY_DIR}/deps")
-set(OPENBLAS_BUILD_DIR "${DEPS_PREFIX}/openblas-build")
-set(OPENFST_BUILD_DIR "${DEPS_PREFIX}/openfst-build")
-set(VOSK_BUILD_DIR "${DEPS_PREFIX}/vosk-build")
-set(OPENBLAS_INSTALL_DIR "${OPENBLAS_BUILD_DIR}/install")
-set(OPENFST_INSTALL_DIR "${OPENFST_BUILD_DIR}/install")
-set(VOSK_INSTALL_DIR "${VOSK_BUILD_DIR}/install")
+set(VOSK_INSTALL_DIR "${DEPS_PREFIX}/vosk-prebuilt")
 
-# Also set system include/library directories for cross-compilation
-set(CMAKE_FIND_ROOT_PATH_INCLUDE_DIR ${CMAKE_SYSROOT}/usr/include)
-set(CMAKE_FIND_ROOT_PATH_LIBRARY_DIR ${CMAKE_SYSROOT}/usr/lib)
+find_program(UNZIP_EXE unzip REQUIRED)
+if(NOT EXISTS ${VOSK_LIBRARY})
+  file(DOWNLOAD ${VOSK_PREBUILT_URL} ${DEPS_PREFIX}/vosk-prebuilt.zip SHOW_PROGRESS)
+  file(ARCHIVE_EXTRACT INPUT ${DEPS_PREFIX}/vosk-prebuilt.zip DESTINATION ${DEPS_PREFIX})
+  file(RENAME ${DEPS_PREFIX}/vosk-linux-aarch64-${VOSK_VERSION} ${VOSK_INSTALL_DIR})
+endif()
 
-# Build OpenBLAS for aarch64 (required for Vosk)
-ExternalProject_Add(openblas_external
-    URL ${OPENBLAS_URL}
-    PREFIX ${OPENBLAS_BUILD_DIR}
-    CONFIGURE_COMMAND ""
-    BUILD_COMMAND make -j${CMAKE_BUILD_PARALLEL_LEVEL} NO_SHARED=1 TARGET=ARMV8 NO_AFFINITY=1
-    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/lib
-    COMMAND ${CMAKE_COMMAND} -E make_directory <INSTALL_DIR>/include
-    COMMAND ${CMAKE_COMMAND} -E copy <SOURCE_DIR>/libopenblas.a <INSTALL_DIR>/lib/
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/cblas.h <INSTALL_DIR>/include/
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different <SOURCE_DIR>/openblas_config.h <INSTALL_DIR>/include/
-    INSTALL_BYPRODUCTS <INSTALL_DIR>/lib/libopenblas.a
-    BUILD_IN_SOURCE 1
-)
-
-# Build OpenFST for aarch64 (depends on OpenBLAS)
-ExternalProject_Add(openfst_external
-    URL ${OPENFST_URL}
-    PREFIX ${OPENFST_BUILD_DIR}
-    DEPENDS openblas_external
-    CONFIGURE_COMMAND <SOURCE_DIR>/configure --host=aarch64-linux-gnu --prefix=<INSTALL_DIR> --enable-static --disable-shared --enable-far --enable-ngram --disable-fst-iothreap --disable-fst-lock --with-pic
-    BUILD_COMMAND make -j${CMAKE_BUILD_PARALLEL_LEVEL}
-    INSTALL_COMMAND make install
-    INSTALL_BYPRODUCTS <INSTALL_DIR>/lib/libfst.a
-    BUILD_IN_SOURCE 1
-)
-
-# Build Vosk (depends on OpenFST and OpenBLAS)
-ExternalProject_Add(vosk_external
-    URL ${VOSK_URL}
-    PREFIX ${VOSK_BUILD_DIR}
-    DEPENDS openfst_external
-    CMAKE_ARGS
-        -DCMAKE_SYSTEM_NAME=Linux
-        -DCMAKE_SYSTEM_PROCESSOR=aarch64
-        -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
-        -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
-        -DCMAKE_CXX_COMPILER_TARGET=aarch64-linux-gnu
-        -DCMAKE_SYSROOT=${CMAKE_SYSROOT}
-        -DCMAKE_PREFIX_PATH=${OPENFST_INSTALL_DIR};${OPENBLAS_INSTALL_DIR}
-        -DBUILD_SHARED_LIBS=OFF
-        -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
-        -DVOSK_BUILD_STATIC=ON
-        -DOPENFST_INCLUDE_DIR=${OPENFST_INSTALL_DIR}/include
-        -DOPENFST_LIBRARY=${OPENFST_INSTALL_DIR}/lib/libfst.a
-        -DOPENBLAS_INCLUDE_DIR=${OPENBLAS_INSTALL_DIR}/include
-        -DOPENBLAS_LIBRARY=${OPENBLAS_INSTALL_DIR}/lib/libopenblas.a
-    BUILD_COMMAND ${CMAKE_COMMAND} --build . --config Release -j${CMAKE_BUILD_PARALLEL_LEVEL}
-    INSTALL_COMMAND ${CMAKE_COMMAND} --install .
-    INSTALL_BYPRODUCTS ${VOSK_INSTALL_DIR}/lib/libvosk.a
-)
-
-# Set VOSK_LIBRARY to the built library
-set(VOSK_LIBRARY "${VOSK_INSTALL_DIR}/lib/libvosk.a")
-set(VOSK_INCLUDE_DIR "${VOSK_INSTALL_DIR}/include")
+set(VOSK_LIBRARY "${VOSK_INSTALL_DIR}/libvosk.so")
+set(VOSK_INCLUDE_DIR "${VOSK_INSTALL_DIR}")
 
 # Set output directories for IPK packaging
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ipkg-root/usr/lib)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ipkg-root/usr/bin)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ipkg-root/usr/lib)
 
-# Create interface library for Vosk (dependency order matters)
+# Interface library for Vosk prebuilt headers + library
 add_library(vosk_interface INTERFACE)
-add_dependencies(vosk_interface vosk_external)
-target_include_directories(vosk_interface INTERFACE
-    ${VOSK_INCLUDE_DIR}
-)
+target_include_directories(vosk_interface INTERFACE ${VOSK_INCLUDE_DIR})
+target_link_libraries(vosk_interface INTERFACE ${VOSK_LIBRARY})
 
 # Main executable
 add_executable(vosk_app
@@ -121,14 +54,17 @@ target_include_directories(vosk_app PRIVATE
 
 target_link_libraries(vosk_app PRIVATE
     vosk_interface
-    Boost::system
-    Boost::json
+    Boost::headers
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
     ${ALSA_LIBRARY}
     pthread
     dl
     m
+)
+
+add_custom_command(TARGET vosk_app POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${VOSK_LIBRARY} $<TARGET_FILE_DIR:vosk_app>/libvosk.so
 )
 
 set_target_properties(vosk_app PROPERTIES

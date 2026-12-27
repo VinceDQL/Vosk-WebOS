@@ -93,8 +93,8 @@ jobs:
             -DCMAKE_INSTALL_PREFIX=$HOME/sdl2-arm64 \
             -DCMAKE_PREFIX_PATH=$HOME/sdl2-arm64 \
             -DSDL2TTF_VENDORED=ON \
-            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
             -DSDL2TTF_SAMPLES=OFF \
+            -DSDL2TTF_FREETYPE=OFF \
             -DFT_DISABLE_ZLIB=TRUE \
             -DFT_DISABLE_BZIP2=TRUE \
             -DFT_DISABLE_PNG=TRUE \

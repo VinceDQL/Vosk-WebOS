@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Vosk Setup</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; background: #111; color: #eee; }
+        .panel { background: #222; padding: 16px; margin: 10px 0; border-radius: 8px; }
+        button { background: #4a90d9; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
+        button:disabled { background: #666; }
+        .hidden { display: none; }
+        input { padding: 8px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>Vosk Voice Assistant Setup</h1>
+
+    <div class="panel">
+        <h3>Device Connection</h3>
+        <button id="btn-scan">Scan for TV</button>
+        <div id="scan-results" class="hidden"></div>
+    </div>
+
+    <div class="panel hidden" id="model-panel">
+        <h3>Model Management</h3>
+        <button id="btn-upload">Upload Model</button>
+        <input type="file" id="model-file" accept=".zip,.tar.gz" class="hidden">
+        <div id="model-status"></div>
+    </div>
+
+    <script>
+        const API = 'http://127.0.0.1:47802/api';
+
+        document.getElementById('btn-scan').onclick = async () => {
+            fetch(API + '/status').then(r => r.json()).then(data => {
+                const out = document.getElementById('scan-results');
+                out.innerHTML = JSON.stringify(data, null, 2);
+                out.classList.toggle('hidden', Object.keys(data).length === 0);
+                document.getElementById('model-panel').classList.remove('hidden');
+            });
+        };
+
+        document.getElementById('btn-upload').onclick = () => {
+            document.getElementById('model-file').click();
+        };
+
+        document.getElementById('model-file').onchange = async (e) => {
+            const form = new FormData();
+            form.append('model', e.target.files[0]);
+            const resp = await fetch(API + '/model/upload', {method: 'POST', body: form});
+            document.getElementById('model-status').textContent = await resp.text();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  VOSK_MODEL_URL: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v2
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-aarch64-linux-gnu \
+            g++-aarch64-linux-gnu \
+            cmake \
+            wget \
+            unzip \
+            libboost-all-dev \
+            libsdl2-dev \
+            libsdl2-ttf-dev \
+            libasound2-dev \
+            libpulse-dev \
+            libssl-dev
+
+      - name: Download Vosk model
+        run: |
+          wget -O model.zip ${{ env.VOSK_MODEL_URL }}
+          unzip -q model.zip -d models/
+          mv models/vosk-model-small-en-us-0.15 models/vosk
+
+      - name: Configure CMake
+        run: |
+          mkdir -p build
+          cd build
+          cmake \
+            -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-aarch64.cmake \
+            -DVOSK_MODEL_DIR=${{ github.workspace }}/models/vosk \
+            ..
+
+      - name: Build
+        run: |
+          cd build
+          make -j$(nproc)
+
+      - name: Package IPK
+        run: |
+          mkdir -p output
+
+          # Create IPK structure (appinfo.json must be at root)
+          mkdir -p ipkg-root/usr/bin
+          mkdir -p ipkg-root/media/internal/.voxa
+
+          # Copy binary
+          cp build/Vosk ipkg-root/usr/bin/Vosk
+
+          # Install Vosk model to writable location
+          cp -r models/vosk ipkg-root/media/internal/.voxa/
+
+          # Copy appinfo
+          cp appinfo.json ipkg-root/
+
+          # Create IPK package
+          if command -v ares-package &> /dev/null; then
+            ares-package ipkg-root -o output/vosk.ipk
+          else
+            # Create a proper IPK archive manually (ipk format = tar + gzip)
+            cd ipkg-root
+            tar -czvf ../output/vosk.ipk .
+            cd ..
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vosk-ipk
+          path: output/
+          retention-days: 30

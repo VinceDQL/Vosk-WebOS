@@ -1,0 +1,18 @@
+{
+    "id": "com.vince.vosk",
+    "version": "1.0.0",
+    "vendor": "vince",
+    "type": "native",
+    "title": "Vosk",
+    "main": "Vosk",
+    "iconColor": "#ffffff",
+    "noAppClose": true,
+    "uiVersion": 1,
+    "appDescription": "Offline speech recognition with Vosk",
+    "subscribed": true,
+    "runtimeRequirements": {
+        "webOS": ">=8.0.0"
+    },
+    "categories": ["utility"],
+    "keywords": ["voice", "speech", "offline", "assistant"]
+}

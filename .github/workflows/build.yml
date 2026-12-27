@@ -88,15 +88,15 @@ jobs:
           # Create control file for IPK metadata
           mkdir -p ipkg-root/CONTROL
           cat > ipkg-root/CONTROL/control << 'CONTROL_EOF'
-Package: com.vince.vosk
-Version: 1.0.0
-Architecture: aarch64
-Maintainer: VinceDQ <vincebagalangit@gmail.com>
-Section: apps
-Priority: optional
-Depends:
-Description: Offline voice assistant for LG webOS TV
-CONTROL_EOF
+          Package: com.vince.vosk
+          Version: 1.0.0
+          Architecture: aarch64
+          Maintainer: VinceDQ <vincebagalangit@gmail.com>
+          Section: apps
+          Priority: optional
+          Depends:
+          Description: Offline voice assistant for LG webOS TV
+          CONTROL_EOF
 
           # Create a proper IPK archive (tar + gzip)
           tar -czvf output/vosk.ipk -C ipkg-root .

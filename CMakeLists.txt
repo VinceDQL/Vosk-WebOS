@@ -11,7 +11,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fexceptions")
 find_package(SDL2 REQUIRED)
 find_package(SDL2_ttf REQUIRED)
 
-find_package(Boost 1.70 REQUIRED COMPONENTS system)
+find_package(Boost 1.70 REQUIRED COMPONENTS system json)
 set(Boost_USE_STATIC_LIBS OFF)
 set(Boost_USE_MULTITHREADED ON)
 find_package(ALSA REQUIRED)
@@ -61,6 +61,7 @@ target_include_directories(vosk_app PRIVATE
 target_link_libraries(vosk_app PRIVATE
     vosk_interface
     Boost::system
+    Boost::json
     SDL2::SDL2
     SDL2_ttf::SDL2_ttf
     ALSA::ALSA
